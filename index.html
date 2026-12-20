@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLACKOUT EXTRACTION — Tactical Loot &amp; Escape</title>
+  <!-- CrazyGames SDK v3 (gracefully no-ops on itch.io / GitHub Pages / local) -->
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js" async></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- TOP GLOBAL TELEMETRY BAR -->
+    <header id="topBar">
+      <div class="brand-cluster">
+        <span class="live-dot"></span>
+        <span class="brand-title">BLACKOUT EXTRACTION</span>
+        <span class="zone-pill" id="hudZone">HIDEOUT · READY</span>
+      </div>
+      <div class="market-strip" id="marketStrip" title="Live Black Market Sector Multipliers">
+        <span class="mk-chip" id="mkTech">TECH 1.0×</span>
+        <span class="mk-chip" id="mkRelic">RELIC 1.0×</span>
+        <span class="mk-chip" id="mkGold">BULLION 1.0×</span>
+      </div>
+      <div class="stats-cluster">
+        <div class="stat-pill cash" id="hudCash">$25,000</div>
+        <div class="stat-pill" id="hudRaids">RAIDS 0</div>
+        <div class="stat-pill" id="hudCodex">CODEX 0/15</div>
+        <button class="icon-btn" id="btnMute" title="Toggle Audio (M)">🔊</button>
+      </div>
+    </header>
+
+    <!-- MAIN 16:9 SPLIT WORKSPACE -->
+    <main id="workspace">
+      <!-- LEFT 64%: LIVE TACTICAL RAID CANVAS / HIDEOUT COMMAND -->
+      <section id="arenaPane">
+        <canvas id="raidCanvas" width="960" height="600"></canvas>
+
+        <!-- RAID OVERLAY HUD (ONLY VISIBLE DURING ACTIVE RAID) -->
+        <div id="raidHud" class="hidden">
+          <div class="raid-hud-top">
+            <div class="raid-timer-box" id="raidTimerBox">
+              <span class="rt-label">EXTRACTION WINDOW</span>
+              <span class="rt-val" id="raidTimer">02:00</span>
+            </div>
+            <div class="raid-bars">
+              <div class="bar-row">
+                <span>HP</span>
+                <div class="bar-track"><div class="bar-fill hp" id="hpFill"></div></div>
+              </div>
+              <div class="bar-row">
+                <span>STAMINA</span>
+                <div class="bar-track"><div class="bar-fill stam" id="stamFill"></div></div>
+              </div>
+            </div>
+            <div class="raid-loot-pill">
+              <span class="rl-lbl">PACK VALUE</span>
+              <span class="rl-val" id="raidPackVal">$0</span>
+            </div>
+          </div>
+
+          <div class="raid-alert hidden" id="raidAlert">⚠ DRONE LOCK DETECTED — BREAK LINE OF SIGHT!</div>
+
+          <div class="raid-hud-bottom">
+            <div class="raid-controls-hint" id="controlsHint">
+              <kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint · <kbd>E</kbd> Pry Crate · <kbd>F</kbd> EMP Flash (<span id="empCount">1</span>) · Reach <b>GREEN HELIPAD</b>
+            </div>
+            <div class="raid-quick-btns">
+              <button class="q-btn emp" id="btnEmp">⚡ EMP (<span id="empBtnCount">1</span>)</button>
+              <button class="q-btn pry" id="btnPry">🔓 PRY CRATE</button>
+            </div>
+          </div>
+
+          <!-- MOBILE TOUCH JOYSTICK (AUTO SHOWN ON TOUCH DEVICES) -->
+          <div id="touchPad" class="hidden" aria-hidden="true">
+            <div id="touchKnob"></div>
+          </div>
+        </div>
+
+        <!-- CRATE LOOT DRAWER (OVERLAY ON LEFT PANE WHEN CRATE OPENED) -->
+        <div id="lootDrawer" class="hidden">
+          <div class="drawer-head">
+            <div>
+              <span class="drawer-kicker" id="crateTierLabel">TACTICAL CRATE</span>
+              <h3 id="crateTitle">SECURED CACHE OPENED</h3>
+            </div>
+            <div class="drawer-head-btns">
+              <button class="btn-sm gold" id="btnAutoPackAll">⚡ AUTO-PACK ALL</button>
+              <button class="btn-sm" id="btnCloseLoot">✕ CLOSE (E)</button>
+            </div>
+          </div>
+          <div id="crateItemsList" class="crate-items-grid"></div>
+          <div class="drawer-foot">
+            <span id="drawerHint">Click an item to pack automatically, or select it &amp; click a slot in your Pack / Safe (press R to rotate).</span>
+            <button class="btn-sm cyan hidden" id="btnExpandDuffel">📺 +6 FOLDING DUFFEL (AD)</button>
+          </div>
+        </div>
+
+        <!-- HIDEOUT COMMAND OVERLAY (SHOWN BETWEEN RAIDS) -->
+        <div id="hideoutOverlay">
+          <div class="hideout-scroll">
+            <div class="hero-banner">
+              <div class="hero-left">
+                <div class="hero-kicker">DARK-OPS TACTICAL EXTRACTION · SEASON 01</div>
+                <h1>BLACKOUT <span>EXTRACTION</span></h1>
+                <p>Infiltrate black-site vaults, pack high-value contraband into your spatial grid backpack, stash Mythic drops inside your indestructible Titanium Safe, and reach the extraction chopper before the timer hits zero.</p>
+              </div>
+              <div class="hero-right">
+                <div class="streak-box" id="dailyBox">
+                  <div class="streak-title">🎁 OPERATIVE DEPLOYMENT STREAK</div>
+                  <div class="streak-sub" id="streakSub">Claim daily tactical supply stipend</div>
+                  <button class="btn-sm gold" id="btnClaimDaily">CLAIM DAILY BONUS</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="hideout-tabs">
+              <button class="htab active" data-tab="deploy">🚁 DEPLOY RAID</button>
+              <button class="htab" data-tab="market">📈 BLACK MARKET &amp; STASH (<span id="stashTabCount">0</span>)</button>
+              <button class="htab" data-tab="upgrades">🛠 GEAR UPGRADES</button>
+              <button class="htab" data-tab="vault">🏆 MUSEUM VAULT (<span id="vaultTabCount">0/6</span>)</button>
+              <button class="htab" data-tab="codex">📖 RELIC CODEX (<span id="codexTabCount">0/15</span>)</button>
+            </div>
+
+            <!-- TAB 1: DEPLOY ZONES -->
+            <div class="htab-panel" id="panelDeploy">
+              <div class="zones-grid" id="zonesGrid"></div>
+            </div>
+
+            <!-- TAB 2: BLACK MARKET & STASH -->
+            <div class="htab-panel hidden" id="panelMarket">
+              <div class="market-header-row">
+                <div>
+                  <div class="mh-title">LIVE UNDERGROUND MARKET INDEX</div>
+                  <div class="mh-sub">Prices refresh after every raid. Hold rare contraband for +200% sector booms or mount Mythics in your Museum Vault!</div>
+                </div>
+                <button class="btn-sm gold" id="btnSellAllStash">💰 LIQUIDATE ALL STASH</button>
+              </div>
+              <div class="market-cards" id="marketCards"></div>
+              <div class="stash-grid" id="stashGrid"></div>
+            </div>
+
+            <!-- TAB 3: GEAR UPGRADES -->
+            <div class="htab-panel hidden" id="panelUpgrades">
+              <div class="upgrades-grid" id="upgradesGrid"></div>
+            </div>
+
+            <!-- TAB 4: MUSEUM VAULT -->
+            <div class="htab-panel hidden" id="panelVault">
+              <div class="market-header-row">
+                <div>
+                  <div class="mh-title">PRIVATE MUSEUM VAULT — PASSIVE RAID DIVIDEND</div>
+                  <div class="mh-sub">Mounted relics earn <b>+15% of their base value</b> in passive tickets after EVERY completed raid!</div>
+                </div>
+                <div class="vault-income-pill" id="vaultIncomePill">PASSIVE: +$0 / RAID</div>
+              </div>
+              <div class="vault-grid" id="vaultGrid"></div>
+            </div>
+
+            <!-- TAB 5: RELIC CODEX -->
+            <div class="htab-panel hidden" id="panelCodex">
+              <div class="codex-grid" id="codexGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MYTHIC DROP FLASH BANNER -->
+        <div id="mythicBanner" class="hidden">
+          <div class="mb-kicker">★ MYTHIC CONTRABAND ACQUIRED ★</div>
+          <div class="mb-title" id="mbTitle">EUV MASTER WAFER</div>
+          <div class="mb-val" id="mbVal">$1,500,000</div>
+        </div>
+      </section>
+
+      <!-- RIGHT 36%: SPATIAL BACKPACK & INDESTRUCTIBLE SAFE -->
+      <aside id="packPane">
+        <div class="pack-section">
+          <div class="pack-head">
+            <div>
+              <span class="pack-kicker">INDESTRUCTIBLE CONTAINER</span>
+              <h2>🔒 TITANIUM SAFE <span class="grid-dim" id="safeDim">2×2</span></h2>
+            </div>
+            <span class="safe-tag">KEPT ON DEATH</span>
+          </div>
+          <div id="safeGrid" class="inv-grid"></div>
+        </div>
+
+        <div class="pack-section main-pack-sec">
+          <div class="pack-head">
+            <div>
+              <span class="pack-kicker">SPATIAL LOADOUT · LOST IF KIA</span>
+              <h2>🎒 TACTICAL PACK <span class="grid-dim" id="packDim">4×4</span></h2>
+            </div>
+            <div class="pack-tools">
+              <button class="tiny-btn" id="btnRotate" title="Rotate Selected Item (R)">↻ ROTATE (R)</button>
+              <button class="tiny-btn danger" id="btnDropSel" title="Drop Selected Item">🗑 DROP</button>
+            </div>
+          </div>
+          <div id="packGrid" class="inv-grid"></div>
+        </div>
+
+        <!-- SELECTED ITEM INSPECTOR -->
+        <div class="inspector-box" id="inspectorBox">
+          <div class="insp-empty" id="inspEmpty">
+            Click any item in your Pack or Safe to inspect, move between Safe/Pack, rotate (<b>R</b>), or drop to free space for bigger Mythic loot.
+          </div>
+          <div class="insp-detail hidden" id="inspDetail">
+            <img id="inspImg" alt="Item" />
+            <div class="insp-meta">
+              <div class="insp-top">
+                <span class="insp-name" id="inspName">---</span>
+                <span class="insp-tier" id="inspTier">RARE</span>
+              </div>
+              <div class="insp-stats" id="inspStats">2×2 · Base $100,000 · Today $140,000</div>
+              <div class="insp-actions">
+                <button class="tiny-btn cyan" id="btnMoveSafe">🔒 MOVE TO SAFE</button>
+                <button class="tiny-btn" id="btnMovePack">🎒 MOVE TO PACK</button>
+                <button class="tiny-btn danger" id="btnInspDrop">🗑 DROP</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- RAID RESULT / NEAR-MISS RESCUE MODAL -->
+    <div id="resultModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-kicker" id="resKicker">EXTRACTION COMPLETE</div>
+        <h2 id="resTitle">CHOPPER DEPARTED SAFELY</h2>
+        <p id="resDesc"></p>
+        <div id="resLootPreview" class="res-loot-list"></div>
+        <div class="modal-actions" id="resActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
