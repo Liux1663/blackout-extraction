@@ -171,8 +171,9 @@ html, body {
 .hideout-scroll { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .hero-banner {
   display: flex; justify-content: space-between; align-items: stretch; gap: 16px; flex-wrap: wrap;
-  background: linear-gradient(135deg, rgba(14, 24, 38, 0.95), rgba(8, 14, 22, 0.96));
-  border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 16px; padding: 16px 18px;
+  background: linear-gradient(90deg, rgba(7, 13, 22, 0.92) 35%, rgba(7, 13, 22, 0.62) 100%),
+              url('assets/img/hero_cover.webp') center/cover no-repeat;
+  border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 16px; padding: 16px 18px;
 }
 .hero-left { flex: 1; min-width: 260px; }
 .hero-kicker { font-size: 10.5px; font-weight: 900; color: #34d399; letter-spacing: 1.5px; }
@@ -287,6 +288,8 @@ html, body {
   background: #050910; padding: 6px; border-radius: 10px;
   border: 1px solid rgba(56, 189, 248, 0.2);
 }
+#safeGrid { max-width: 156px; margin: 0 auto; }
+#packGrid { max-width: 286px; margin: 0 auto; width: 100%; }
 .inv-cell {
   aspect-ratio: 1 / 1; background: rgba(20, 31, 48, 0.72);
   border: 1px dashed rgba(100, 116, 139, 0.35); border-radius: 6px;
